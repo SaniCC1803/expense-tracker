@@ -1,0 +1,33 @@
+services:
+  app:
+    build: .
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      NODE_ENV: production
+      DATABASE_FILE: data/app.db
+      HOST: 0.0.0.0
+      PORT: 3000
+    volumes:
+      # SQLite database + daily backups, kept on the host in ./data.
+      - ./data:/app/data
+    # No host port: the app is only reached through the shared nginx proxy.
+    # Login needs HTTPS (secure cookies), so plain http://<server-ip>:port
+    # would not work anyway, and keeping it closed stops anyone from faking
+    # X-Forwarded-For to get around the login rate limit.
+    expose:
+      - '3000'
+    networks:
+      default: {}
+      # Shared network so the nginx proxy can reach this container as
+      # "expense-web" and route the expense-tracker domain to it.
+      shared:
+        aliases:
+          - expense-web
+
+networks:
+  default:
+  # Pre-created on the host with `docker network create web`.
+  shared:
+    external: true
+    name: web
